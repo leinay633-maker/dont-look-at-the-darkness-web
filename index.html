@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>别看黑暗 | Web Game</title>
+    <link rel="stylesheet" href="assets/css/game.css">
+</head>
+<body data-quality="desktop" data-screen="boot">
+    <div class="app-shell">
+        <div class="ambient-halo ambient-halo-left" aria-hidden="true"></div>
+        <div class="ambient-halo ambient-halo-right" aria-hidden="true"></div>
+
+        <div id="game-wrapper">
+            <div class="frame-noise" aria-hidden="true"></div>
+            <div class="frame-rust" aria-hidden="true"></div>
+            <div class="frame-fog" aria-hidden="true"></div>
+
+            <div id="landscape-prompt" class="screen-card prompt-screen">
+                <div class="screen-kicker">MOBILE PROTOCOL</div>
+                <div class="rotate-icon">📱</div>
+                <h2>请旋转您的设备</h2>
+                <p>生存需要<b>横屏</b>视野。</p>
+            </div>
+
+            <canvas id="gameCanvas" width="800" height="600"></canvas>
+            <div id="vignette"></div>
+            <div id="screen-fx" aria-hidden="true">
+                <div class="scanline-overlay"></div>
+                <div class="grain-overlay"></div>
+            </div>
+            <button id="music-toggle" type="button" aria-label="切换音频" onclick="MusicEngine.toggleMute()">🔊</button>
+
+            <div id="ui-layer">
+                <div id="msg-box"></div>
+                <div class="hud-top hidden" id="hud">
+                    <section class="hud-panel status-panel">
+                        <div class="panel-head">
+                            <span class="panel-tag">TACTICAL FEED</span>
+                            <span class="panel-dot"></span>
+                            <span class="quality-chip" id="quality-chip">DESKTOP</span>
+                        </div>
+                        <div class="level-text" id="level-display">深渊第 1 层</div>
+                        <div class="status-grid">
+                            <div class="status-row">
+                                <span class="status-name">生命迹象</span>
+                                <span id="life-count" class="highlight-life">1</span>
+                            </div>
+                            <div class="status-row">
+                                <span class="status-name">战术图传</span>
+                                <span id="map-status" class="status-online">在线 🟢</span>
+                            </div>
+                            <div class="status-row">
+                                <span class="status-name">门禁卡</span>
+                                <span><span id="key-count" class="highlight-item">0</span> / <span id="key-total">2</span></span>
+                            </div>
+                            <div class="status-row">
+                                <span class="status-name">旧日金币</span>
+                                <span id="coin-count" class="highlight-coin">0</span>
+                            </div>
+                            <div class="status-row">
+                                <span class="status-name">捕兽夹</span>
+                                <span><span id="trap-count" class="highlight-trap">0</span> <span id="pc-hint" class="hint-inline">(空格)</span></span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="hud-panel bars-panel">
+                        <div class="panel-head">
+                            <span class="panel-tag">SYSTEM LOADOUT</span>
+                            <span class="panel-dot"></span>
+                            <span class="panel-sub">工业设施黑域协议</span>
+                        </div>
+                        <div class="bars-container">
+                            <div class="bar-shell">
+                                <div class="bar-label">体力储备 <span class="bar-hint">(Shift/双击冲刺)</span></div>
+                                <div class="bar-bg"><div id="stamina-bar"></div></div>
+                            </div>
+                            <div class="bar-shell">
+                                <div class="bar-label">电网燃油</div>
+                                <div class="bar-bg"><div id="gen-bar"></div></div>
+                            </div>
+                            <div class="bar-shell">
+                                <div class="bar-label">战术手电</div>
+                                <div class="bar-bg"><div id="battery-bar"></div><div id="battery-overcharge"></div></div>
+                            </div>
+                            <div class="bar-shell">
+                                <div class="bar-label">恐惧阈值 <span id="fear-immune-text">(镇静)</span></div>
+                                <div class="bar-bg"><div id="fear-bar"></div></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div id="mobile-controls">
+                <div id="zone-left" class="touch-zone">
+                    <div id="joy-l-base" class="joystick-base"><div id="joy-l-stick" class="joystick-stick"></div></div>
+                </div>
+                <div id="zone-right" class="touch-zone">
+                    <div id="joy-r-base" class="joystick-base"><div id="joy-r-stick" class="joystick-stick"></div></div>
+                </div>
+                <div class="action-btns">
+                    <button class="action-btn" id="btn-trap" type="button" data-label="陷阱">🪤</button>
+                    <button class="action-btn" id="btn-flash" type="button" data-label="手电">🔦</button>
+                    <button class="action-btn" id="btn-sprint" type="button" data-label="冲刺">👟</button>
+                </div>
+            </div>
+
+            <div id="screens">
+                <section id="device-screen" class="screen-card intro-screen">
+                    <div class="screen-kicker">BLACKSITE // VISUAL REBUILD</div>
+                    <h1>别看黑暗 <span>REMASTERED</span></h1>
+                    <p class="screen-subtitle">工业阴湿视觉重制 · 程序化生存恐惧</p>
+                    <div class="intro-grid">
+                        <div class="intro-copy">
+                            <p>在断电设施、潮湿混凝土和氧化金属之间穿行，维持手电、电网与理智的最后平衡。</p>
+                            <p class="protocol-line">[ 核心协议：探索未知区域以补全战术地图 ]</p>
+                        </div>
+                        <div class="device-select">
+                            <button class="btn-large" id="btn-pc" onclick="selectDevice('pc')">💻 键鼠终端</button>
+                            <button class="btn-large" id="btn-mobile" onclick="selectDevice('mobile')">📱 触控面板</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="shop-screen" class="screen-card hidden">
+                    <div class="screen-kicker">SHELTER // BLACK MARKET</div>
+                    <h1>避难所黑市</h1>
+                    <p class="screen-subtitle">用回收战利品换取下一次深入黑暗的资本。</p>
+                    <div class="credit-strip">提取战利品 <span id="shop-coins" class="highlight-coin">0</span> G</div>
+                    <div class="shop-container">
+                        <div class="shop-item">
+                            <div class="shop-item-info">
+                                <div class="shop-item-title">重型捕兽夹包</div>
+                                <div class="shop-item-desc">陷阱数量 +3，永久保留，定身怪物 4 秒。</div>
+                            </div>
+                            <button class="shop-item-btn" id="buy-trap" onclick="buyItem('TRAP', 10)">10 G</button>
+                        </div>
+                        <div class="shop-item">
+                            <div class="shop-item-info">
+                                <div class="shop-item-title">深核聚焦透镜</div>
+                                <div class="shop-item-desc">限本局，提升手电射程与聚焦强度，可远距离冻结凝视者。</div>
+                            </div>
+                            <button class="shop-item-btn" id="buy-light" onclick="buyItem('LIGHT', 25)">25 G</button>
+                        </div>
+                        <div class="shop-item">
+                            <div class="shop-item-info">
+                                <div class="shop-item-title">外骨骼动力轴</div>
+                                <div class="shop-item-desc">限本局，冲刺耗能减半，体力恢复速度翻倍。</div>
+                            </div>
+                            <button class="shop-item-btn" id="buy-speed" onclick="buyItem('STAMINA', 30)">30 G</button>
+                        </div>
+                    </div>
+                    <div class="challenge-row">
+                        <label for="challenge-level">目标深度</label>
+                        <select id="challenge-level">
+                            <option value="1">第 1 层 - 裂隙仓库</option>
+                            <option value="2">第 2 层 - 锈桥工区</option>
+                            <option value="3">第 3 层 - 恶鬼回廊</option>
+                            <option value="4">第 4 层 - 凝视者之渊</option>
+                            <option value="5">第 5 层 - 幽灵庭院</option>
+                            <option value="6">第 6 层 - 狂奔迷宫</option>
+                            <option value="7">第 7 层 - 盲角地堡</option>
+                            <option value="8">第 8 层 - 回字迷宫</option>
+                            <option value="9">第 9 层 - 百鬼夜行</option>
+                            <option value="10">第 10 层 - 无底深渊</option>
+                        </select>
+                    </div>
+                    <button id="shop-ready-btn" class="accent-button" onclick="startSpawnPhase()">深入黑暗</button>
+                </section>
+
+                <section id="game-over-screen" class="screen-card hidden">
+                    <div class="screen-kicker">SIGNAL LOST</div>
+                    <h1>生命信号丢失</h1>
+                    <p class="screen-subtitle">黑暗吞噬了你的痕迹，设施重新归于寂静。</p>
+                    <div class="screen-actions">
+                        <button id="bonfire-load-btn" class="hidden warning-button" onclick="loadFromBonfire()">🔥 从篝火重构</button>
+                        <button id="restart-btn" class="neutral-button" onclick="resetGame()">返回黑市</button>
+                    </div>
+                </section>
+
+                <section id="level-clear-screen" class="screen-card hidden">
+                    <div class="screen-kicker">BREACH CONFIRMED</div>
+                    <h1>区域突破成功</h1>
+                    <p class="screen-subtitle">电梯已抵达，带上你的物资准备面对更深层的恐惧。</p>
+                    <button id="next-level-btn" class="info-button" onclick="nextLevel()">进入下一层</button>
+                </section>
+
+                <section id="game-complete-screen" class="screen-card hidden">
+                    <div class="screen-kicker">ABYSS SUBDUED</div>
+                    <h1>征服深渊</h1>
+                    <p class="screen-subtitle">你完成了全部 10 层地牢的试炼，生还归来。</p>
+                    <p class="protocol-line">[ 评级：传奇探险家 ]</p>
+                    <button id="play-again-btn" class="accent-button" onclick="resetGame()">重置协议</button>
+                </section>
+            </div>
+        </div>
+    </div>
+    <script src="assets/js/game.js"></script>
+</body>
+</html>
